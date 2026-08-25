@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Builder — Teacher Aon</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0F1420; --panel:#1A2236; --panel2:#212B44; --border:#2A3454;
+  --ink:#E7ECF6; --muted:#94A3B8; --gold:#E8B86D; --gold-dk:#C8933A;
+  --green:#4CAF7D; --red:#D9736B; --blue:#5B8DEF;
+}
+body{ font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+.wrap{ max-width:960px; margin:0 auto; padding:20px 16px 60px; }
+.topbar{ display:flex; align-items:center; justify-content:space-between; padding:14px 0 20px; border-bottom:1px solid var(--border); margin-bottom:24px; }
+.brand{ font-weight:700; font-size:18px; letter-spacing:0.3px; }
+.brand span{ color:var(--gold); }
+.badge{ font-size:11px; color:var(--muted); border:1px solid var(--border); padding:4px 10px; border-radius:20px; }
+
+.card{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:22px; margin-bottom:16px; }
+h1{ font-size:22px; margin-bottom:6px; }
+h2{ font-size:17px; margin-bottom:12px; color:var(--gold); }
+p.desc{ color:var(--muted); font-size:13.5px; margin-bottom:16px; line-height:1.6; }
+
+input[type=text]{ width:100%; padding:12px 14px; background:var(--panel2); border:1px solid var(--border); border-radius:8px; color:var(--ink); font-size:15px; }
+textarea{ width:100%; padding:14px; background:var(--panel2); border:1px solid var(--border); border-radius:8px; color:var(--ink); font-size:14.5px; line-height:1.6; resize:vertical; min-height:130px; font-family:Georgia,serif; }
+label.flabel{ display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:1px; color:var(--gold); font-weight:700; margin:14px 0 6px; }
+label.flabel:first-child{ margin-top:0; }
+.hint{ font-size:11.5px; color:var(--muted); margin-top:4px; }
+
+button.btn{ background:var(--gold); color:#1A1406; border:none; padding:11px 22px; font-weight:700; border-radius:8px; cursor:pointer; font-size:14px; }
+button.btn:hover{ background:var(--gold-dk); }
+button.btn.ghost{ background:transparent; border:1px solid var(--border); color:var(--muted); font-weight:600; }
+button.btn.ghost:hover{ color:var(--ink); border-color:var(--gold); }
+
+.role-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:600px){ .role-grid{ grid-template-columns:1fr; } }
+.role-card{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:28px 20px; text-align:center; cursor:pointer; transition:0.15s; }
+.role-card:hover{ border-color:var(--gold); transform:translateY(-2px); }
+.role-card .icon{ font-size:32px; margin-bottom:10px; }
+.role-card h3{ font-size:16px; margin-bottom:4px; }
+.role-card p{ font-size:12.5px; color:var(--muted); }
+
+.phase-tabs{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px; }
+.ph{ flex:1 1 auto; min-width:110px; text-align:center; padding:9px 6px; border-radius:8px; font-size:11px; font-weight:700; letter-spacing:0.3px; text-transform:uppercase; background:var(--panel2); color:var(--muted); border:1px solid var(--border); cursor:pointer; }
+.ph.active{ background:var(--gold); color:#1A1406; border-color:var(--gold); }
+.ph.filled{ background:var(--green); color:#08210F; border-color:var(--green); }
+
+.footer-nav{ display:flex; justify-content:space-between; margin-top:20px; gap:10px; flex-wrap:wrap; }
+
+.student-row{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; cursor:pointer; background:var(--panel2); }
+.student-row:hover{ border-color:var(--gold); }
+.student-row.active{ border-color:var(--gold); background:color-mix(in srgb, var(--gold) 10%, var(--panel2)); }
+.student-row .sname{ font-weight:700; font-size:14px; }
+.pill{ font-size:10px; padding:3px 9px; border-radius:12px; font-weight:700; text-transform:uppercase; }
+.pill.done{ background:var(--green); color:#08210F; }
+.pill.progress{ background:var(--gold); color:#1A1406; }
+.pill.notstarted{ background:var(--panel); color:var(--muted); border:1px solid var(--border); }
+
+/* ===== DOCUMENT PREVIEW (also used for print) ===== */
+.doc{ background:#FDFAF5; color:#1C1A18; border-radius:10px; padding:40px 44px; font-family:Georgia,'Times New Roman',serif; }
+.doc h1.dtitle{ font-family:'Helvetica',Arial,sans-serif; font-size:26px; color:#1C1A18; margin-bottom:2px; }
+.doc .deyebrow{ font-family:'Helvetica',Arial,sans-serif; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#C8933A; font-weight:700; margin-bottom:8px; }
+.doc .drule{ height:3px; background:linear-gradient(90deg,#C8933A,#E8B86D,#8B2E2E); margin:14px 0 24px; }
+.doc h2.dsec{ font-family:'Helvetica',Arial,sans-serif; font-size:14px; text-transform:uppercase; letter-spacing:1px; color:#fff; background:#1C1A18; padding:7px 12px; border-radius:4px; margin:22px 0 10px; }
+.doc h2.dsec:first-of-type{ margin-top:0; }
+.doc p.dtext{ font-size:13.5px; line-height:1.7; white-space:pre-wrap; margin-bottom:6px; }
+.doc .dmeta{ font-size:12.5px; color:#7A7060; margin-bottom:2px; }
+.doc .dempty{ color:#B0A890; font-style:italic; }
+
+@media print{
+  body *{ visibility:hidden; }
+  #printArea, #printArea *{ visibility:visible; }
+  #printArea{ position:absolute; top:0; left:0; width:100%; }
+  .doc{ border-radius:0; padding:20px 6px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="printArea" style="display:none;"></div>
+
+<script>
+/* ================= FIREBASE CONFIG (same project as Session 9) ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyCt_BZXnxcV6kSpuyQucb6ofx0Khk6S_nc",
+  authDomain: "ielts-9b7c1.firebaseapp.com",
+  databaseURL: "https://ielts-9b7c1-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ielts-9b7c1",
+  storageBucket: "ielts-9b7c1.firebasestorage.app",
+  messagingSenderId: "825551596194",
+  appId: "1:825551596194:web:75cce9a37476f56dd405fb"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ROOT = "portfolio_builder";
+
+/* ================= SECTIONS ================= */
+const SECTIONS = [
+  { id:"cover", label:"Cover Page", icon:"📄" },
+  { id:"personal", label:"Personal Info", icon:"🧑" },
+  { id:"academic", label:"Academic Record", icon:"🎓" },
+  { id:"activities", label:"Activities & Awards", icon:"🏅" },
+  { id:"certificates", label:"Certificates", icon:"📜" },
+  { id:"statement", label:"Personal Statement", icon:"✍️" },
+  { id:"review", label:"Review & Save", icon:"✅" }
+];
+
+const FIELD_DEFS = {
+  cover: [
+    { key:"fullName", label:"Full Name", type:"text", hint:"As you want it to appear on your portfolio" },
+    { key:"school", label:"Current School", type:"text" },
+    { key:"targetProgram", label:"Target Program / Faculty", type:"text", hint:"e.g. Faculty of Engineering, Computer Science" },
+    { key:"targetUni", label:"Target University", type:"text" }
+  ],
+  personal: [
+    { key:"contact", label:"Contact Info", type:"text", hint:"Email and/or phone number" },
+    { key:"gpax", label:"GPAX", type:"text" },
+    { key:"gradeYear", label:"Grade / Year Level", type:"text" }
+  ],
+  academic: [
+    { key:"coursework", label:"Relevant Coursework & Transcript Highlights", type:"area",
+      hint:"Subjects or grades most relevant to your target program." }
+  ],
+  activities: [
+    { key:"activities", label:"Activities & Awards", type:"area",
+      hint:"One per line. Try: Activity — Year — what it showed about you." }
+  ],
+  certificates: [
+    { key:"certificates", label:"Certificates", type:"area",
+      hint:"One per line: certificate name — issuing organization — year." }
+  ],
+  statement: [
+    { key:"statement", label:"Personal Statement / Letter of Intent", type:"area",
+      hint:"Your story: why this program, why you, and the evidence behind it. This is usually the most important piece." }
+  ]
+};
+
+/* ================= STATE ================= */
+let STATE = {
+  role: null, studentName: "", data: null, section: "cover",
+  teacherStudents: {}, selectedStudent: null
+};
+const app = document.getElementById("app");
+
+/* ================= UTIL ================= */
+function esc(s){ return (s||"").replace(/[&<>"]/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+function todayKey(name){ return name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_"); }
+function emptyPortfolio(name){
+  const d = { name, lastUpdated: Date.now() };
+  Object.values(FIELD_DEFS).flat().forEach(f => d[f.key] = "");
+  return d;
+}
+function sectionFilled(sectionId, d){
+  const fields = FIELD_DEFS[sectionId];
+  if(!fields) return true; // review tab
+  return fields.every(f => (d[f.key]||"").trim().length > 0);
+}
+
+/* ================= ROLE SELECT ================= */
+function renderRoleSelect(){
+  app.innerHTML = `
+    <div class="topbar"><div class="brand">Portfolio Builder <span>· Teacher Aon</span></div><div class="badge">All 7 Pieces</div></div>
+    <div class="card">
+      <h1>Build Your University Portfolio</h1>
+      <p class="desc">Fill in each section, then save your finished portfolio as a document at the end of class.</p>
+      <div class="role-grid">
+        <div class="role-card" id="pick-student">
+          <div class="icon">🎓</div>
+          <h3>I'm a Student</h3>
+          <p>Type in your portfolio and save it as a document</p>
+        </div>
+        <div class="role-card" id="pick-teacher">
+          <div class="icon">🧑‍🏫</div>
+          <h3>I'm the Teacher</h3>
+          <p>View every student's progress live</p>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("pick-student").onclick = ()=>{ STATE.role="student"; renderStudentLogin(); };
+  document.getElementById("pick-teacher").onclick = ()=>{ STATE.role="teacher"; renderTeacherLogin(); };
+}
+
+/* ================= STUDENT LOGIN ================= */
+function renderStudentLogin(){
+  app.innerHTML = `
+    <div class="topbar"><div class="brand">Portfolio Builder <span>· Teacher Aon</span></div><div class="badge">Student</div></div>
+    <div class="card">
+      <h2>Enter your name</h2>
+      <p class="desc">Use the same name each time to keep working on the same portfolio. Everything saves automatically as you type.</p>
+      <input type="text" id="sname" placeholder="Your full name">
+      <div style="margin-top:14px;display:flex;gap:10px;">
+        <button class="btn" id="go-student">Start / Continue</button>
+        <button class="btn ghost" id="back1">Back</button>
+      </div>
+    </div>`;
+  document.getElementById("back1").onclick = renderRoleSelect;
+  document.getElementById("go-student").onclick = ()=>{
+    const name = document.getElementById("sname").value.trim();
+    if(!name){ alert("Please enter your name"); return; }
+    STATE.studentName = name;
+    initStudentSession();
+  };
+}
+
+function initStudentSession(){
+  const key = todayKey(STATE.studentName);
+  const ref = db.ref(ROOT+"/"+key);
+  ref.once("value").then(snap=>{
+    let d = snap.val();
+    if(!d){ d = emptyPortfolio(STATE.studentName); ref.set(d); }
+    STATE.data = d;
+    STATE.section = "cover";
+    renderStudentSection();
+  });
+}
+
+function saveStudent(patch){
+  const key = todayKey(STATE.studentName);
+  Object.assign(STATE.data, patch, {lastUpdated: Date.now()});
+  db.ref(ROOT+"/"+key).update({...patch, lastUpdated: Date.now()});
+}
+
+function sectionTabsHTML(){
+  return `<div class="phase-tabs">` + SECTIONS.map(s=>{
+    let cls = "ph";
+    if(s.id===STATE.section) cls += " active";
+    else if(sectionFilled(s.id, STATE.data)) cls += " filled";
+    return `<div class="${cls}" data-s="${s.id}">${s.icon} ${s.label}</div>`;
+  }).join("") + `</div>`;
+}
+function bindSectionTabClicks(){
+  document.querySelectorAll(".phase-tabs .ph").forEach(el=>{
+    el.onclick = ()=>{ STATE.section = el.dataset.s; renderStudentSection(); };
+  });
+}
+
+/* ================= STUDENT SECTION FORM ================= */
+function renderStudentSection(){
+  if(STATE.section === "review") return renderReview();
+  const sec = SECTIONS.find(s=>s.id===STATE.section);
+  const fields = FIELD_DEFS[STATE.section];
+  const d = STATE.data;
+
+  app.innerHTML = `
+    <div class="topbar"><div class="brand">Portfolio Builder <span>· Teacher Aon</span></div><div class="badge">${esc(STATE.studentName)}</div></div>
+    ${sectionTabsHTML()}
+    <div class="card">
+      <h2>${sec.icon} ${sec.label}</h2>
+      <p class="desc">Take your time — this saves automatically as you type. No time limit.</p>
+      <div id="fieldsWrap"></div>
+      <div class="footer-nav">
+        <button class="btn ghost" id="backRole">Change name</button>
+        <button class="btn" id="nextBtn">Save &amp; Continue →</button>
+      </div>
+    </div>`;
+
+  bindSectionTabClicks();
+  document.getElementById("backRole").onclick = ()=>{ STATE.role=null; renderRoleSelect(); };
+
+  const wrap = document.getElementById("fieldsWrap");
+  wrap.innerHTML = fields.map(f => `
+    <label class="flabel">${esc(f.label)}</label>
+    ${f.type==="area"
+      ? `<textarea data-k="${f.key}" placeholder="${esc(f.hint||"")}">${esc(d[f.key]||"")}</textarea>`
+      : `<input type="text" data-k="${f.key}" placeholder="${esc(f.hint||"")}" value="${esc(d[f.key]||"")}">`
+    }
+    ${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}
+  `).join("");
+
+  wrap.querySelectorAll("[data-k]").forEach(el=>{
+    let t;
+    el.oninput = ()=>{
+      clearTimeout(t);
+      t = setTimeout(()=>{
+        saveStudent({ [el.dataset.k]: el.value });
+        refreshTabFillState();
+      }, 700);
+    };
+  });
+
+  document.getElementById("nextBtn").onclick = ()=>{
+    // force-save current values immediately
+    wrap.querySelectorAll("[data-k]").forEach(el=>{ STATE.data[el.dataset.k] = el.value; });
+    saveStudent(Object.fromEntries(fields.map(f=>[f.key, STATE.data[f.key]])));
+    const idx = SECTIONS.findIndex(s=>s.id===STATE.section);
+    STATE.section = SECTIONS[Math.min(idx+1, SECTIONS.length-1)].id;
+    renderStudentSection();
+  };
+}
+function refreshTabFillState(){
+  document.querySelectorAll(".phase-tabs .ph").forEach(el=>{
+    const sid = el.dataset.s;
+    if(sid!==STATE.section && sectionFilled(sid, STATE.data)) el.classList.add("filled");
+  });
+}
+
+/* ================= REVIEW & SAVE ================= */
+function buildDocHTML(d){
+  const activitiesList = (d.activities||"").split("\n").filter(x=>x.trim());
+  const certList = (d.certificates||"").split("\n").filter(x=>x.trim());
+  return `
+    <div class="doc">
+      <div class="deyebrow">University Admission Portfolio</div>
+      <h1 class="dtitle">${esc(d.fullName)||'<span class="dempty">Your Name</span>'}</h1>
+      <p class="dmeta">${esc(d.school)||''}${d.school&&d.targetUni?' &middot; Applying to ':''}${esc(d.targetUni)||''}</p>
+      <p class="dmeta">${esc(d.targetProgram)||''}</p>
+      <div class="drule"></div>
+
+      <h2 class="dsec">Personal Information</h2>
+      <p class="dtext">${esc(d.contact)||'<span class="dempty">Not filled in yet</span>'}</p>
+      <p class="dtext">GPAX: ${esc(d.gpax)||'<span class="dempty">—</span>'} &nbsp;|&nbsp; Grade/Year: ${esc(d.gradeYear)||'<span class="dempty">—</span>'}</p>
+
+      <h2 class="dsec">Academic Record</h2>
+      <p class="dtext">${esc(d.coursework) || '<span class="dempty">Not filled in yet</span>'}</p>
+
+      <h2 class="dsec">Activities &amp; Awards</h2>
+      ${activitiesList.length ? activitiesList.map(a=>`<p class="dtext">• ${esc(a)}</p>`).join("") : '<p class="dtext dempty">Not filled in yet</p>'}
+
+      <h2 class="dsec">Certificates</h2>
+      ${certList.length ? certList.map(c=>`<p class="dtext">• ${esc(c)}</p>`).join("") : '<p class="dtext dempty">Not filled in yet</p>'}
+
+      <h2 class="dsec">Personal Statement</h2>
+      <p class="dtext">${esc(d.statement) || '<span class="dempty">Not filled in yet</span>'}</p>
+    </div>`;
+}
+
+function renderReview(){
+  const d = STATE.data;
+  app.innerHTML = `
+    <div class="topbar"><div class="brand">Portfolio Builder <span>· Teacher Aon</span></div><div class="badge">${esc(STATE.studentName)}</div></div>
+    ${sectionTabsHTML()}
+    <div class="card">
+      <h2>✅ Review &amp; Save</h2>
+      <p class="desc">This is exactly what your saved document will look like. Check everything, then save it as a PDF to keep.</p>
+      <div id="docPreview"></div>
+      <div class="footer-nav">
+        <button class="btn ghost" id="backRole">Change name</button>
+        <button class="btn" id="saveDocBtn">💾 Save as Document (PDF)</button>
+      </div>
+    </div>`;
+  bindSectionTabClicks();
+  document.getElementById("backRole").onclick = ()=>{ STATE.role=null; renderRoleSelect(); };
+  document.getElementById("docPreview").innerHTML = buildDocHTML(d);
+
+  document.getElementById("saveDocBtn").onclick = ()=>{
+    document.getElementById("printArea").innerHTML = buildDocHTML(d);
+    document.getElementById("printArea").style.display = "block";
+    window.print();
+    setTimeout(()=>{ document.getElementById("printArea").style.display = "none"; }, 500);
+  };
+}
+
+/* ================= TEACHER ================= */
+function renderTeacherLogin(){
+  app.innerHTML = `
+    <div class="topbar"><div class="brand">Portfolio Builder <span>· Teacher Aon</span></div><div class="badge">Teacher</div></div>
+    <div class="card">
+      <h2>Teacher Login</h2>
+      <input type="text" id="tname" placeholder="Type: Teacher Aon">
+      <div style="margin-top:14px;display:flex;gap:10px;">
+        <button class="btn" id="go-teacher">Open Dashboard</button>
+        <button class="btn ghost" id="back2">Back</button>
+      </div>
+    </div>`;
+  document.getElementById("back2").onclick = renderRoleSelect;
+  document.getElementById("go-teacher").onclick = ()=>{
+    const v = document.getElementById("tname").value.trim().toLowerCase();
+    if(v!=="teacher aon"){ alert('Please type exactly: Teacher Aon'); return; }
+    loadTeacherDashboard();
+  };
+}
+
+function loadTeacherDashboard(){
+  db.ref(ROOT).on("value", snap=>{
+    STATE.teacherStudents = snap.val() || {};
+    renderTeacherDashboard();
+  });
+}
+
+function studentProgressPill(d){
+  const total = SECTIONS.length - 1; // exclude review
+  const filled = SECTIONS.slice(0,-1).filter(s=>sectionFilled(s.id, d)).length;
+  if(filled===0) return `<span class="pill notstarted">Not started</span>`;
+  if(filled===total) return `<span class="pill done">Complete</span>`;
+  return `<span class="pill progress">${filled}/${total} sections</span>`;
+}
+
+function renderTeacherDashboard(){
+  const students = Object.values(STATE.teacherStudents).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  const sel = STATE.selectedStudent;
+
+  app.innerHTML = `
+    <div class="topbar"><div class="brand">Portfolio Builder <span>· Teacher Aon</span></div><div class="badge">${students.length} student${students.length!==1?'s':''}</div></div>
+    <div style="display:grid;grid-template-columns:260px 1fr;gap:16px;" id="dashGrid"></div>`;
+
+  const grid = document.getElementById("dashGrid");
+  const listHTML = `<div class="card" style="padding:14px;">
+      <h2 style="font-size:14px;margin-bottom:10px;">Students</h2>
+      ${students.length===0 ? '<p class="desc">No students have started yet.</p>' : students.map(s=>`
+        <div class="student-row ${sel && sel.name===s.name?'active':''}" data-name="${esc(s.name)}">
+          <span class="sname">${esc(s.name)}</span>
+          ${studentProgressPill(s)}
+        </div>`).join("")}
+    </div>`;
+
+  let detailHTML = `<div class="card"><p class="desc">Select a student to preview their portfolio document.</p></div>`;
+  if(sel){
+    detailHTML = `<div class="card"><h2 style="font-size:16px;margin-bottom:14px;">${esc(sel.name)}'s Portfolio</h2><div id="docPreviewT"></div></div>`;
+  }
+  grid.innerHTML = listHTML + detailHTML;
+
+  document.querySelectorAll(".student-row").forEach(row=>{
+    row.onclick = ()=>{
+      const name = row.dataset.name;
+      STATE.selectedStudent = students.find(s=>s.name===name) || null;
+      renderTeacherDashboard();
+    };
+  });
+
+  if(sel){
+    document.getElementById("docPreviewT").innerHTML = buildDocHTML(sel);
+  }
+}
+
+/* ================= BOOT ================= */
+renderRoleSelect();
+</script>
+</body>
+</html>
